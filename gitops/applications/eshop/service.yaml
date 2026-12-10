@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eshop
+  namespace: eshop
+  labels:
+    app: eshop
+    app.kubernetes.io/name: eshop
+    app.kubernetes.io/part-of: eShopOnWeb
+
+spec:
+  selector:
+    app: eshop
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+
+  type: ClusterIP
+

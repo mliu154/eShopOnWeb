@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: eshop
+  namespace: eshop
+
+  labels:
+    app.kubernetes.io/name: eshop
+    app.kubernetes.io/part-of: eShopOnWeb
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: eshop
+
+  template:
+    metadata:
+      labels:
+        app: eshop
+        app.kubernetes.io/name: eshop
+        app.kubernetes.io/part-of: eShopOnWeb
+
+    spec:
+      containers:
+        - name: eshop
+          image: mengliu1995/eshop:latest
+
+          ports:
+            - containerPort: 8080
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Docker"
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sqlserver-secret
+                  key: sa-password
+
+            - name: ConnectionStrings__CatalogConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: CatalogConnection
+
+            - name: ConnectionStrings__IdentityConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: IdentityConnection
+

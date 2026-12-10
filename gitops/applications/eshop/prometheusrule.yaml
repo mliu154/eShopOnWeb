@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: eshop-alerts
+  namespace: eshop
+  labels:
+    app: eshop
+
+spec:
+  groups:
+    - name: eshop.rules
+      rules:
+        - alert: EShopApplicationDown
+          expr: up{namespace="eshop", service="eshop"} == 0
+          for: 2m
+
+          labels:
+            severity: critical
+
+          annotations:
+            summary: "eShopOnWeb is unavailable"
+            description: "Prometheus cannot scrape the eShopOnWeb metrics endpoint."
+
