@@ -1,0 +1,67 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: argocd-alerts
+  namespace: eshop
+  labels:
+    app: argocd
+    release: prometheus
+
+spec:
+  groups:
+    - name: argocd.application.rules
+      rules:
+
+        # Alert when an application is OutOfSync
+        - alert: ArgoCDApplicationOutOfSync
+          expr: |
+            argocd_app_info{
+              sync_status="OutOfSync"
+            } == 1
+          for: 2m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "Argo CD application is OutOfSync"
+            description: >
+              Application {{ $labels.name }}
+              in project {{ $labels.project }}
+              is out of sync.
+
+        # Alert when an application becomes unhealthy
+        - alert: ArgoCDApplicationUnhealthy
+          expr: |
+            argocd_app_info{
+              health_status=~"Degraded|Missing|Unknown"
+            } == 1
+          for: 2m
+
+          labels:
+            severity: critical
+
+          annotations:
+            summary: "Argo CD application is unhealthy"
+            description: >
+              Application {{ $labels.name }}
+              has health status {{ $labels.health_status }}.
+
+        # Alert when an application has unknown sync status
+        - alert: ArgoCDApplicationSyncUnknown
+          expr: |
+            argocd_app_info{
+              sync_status="Unknown"
+            } == 1
+          for: 2m
+
+          labels:
+            severity: warning
+
+          annotations:
+            summary: "Argo CD sync status is unknown"
+            description: >
+              Application {{ $labels.name }}
+              has an unknown synchronization status.
+
