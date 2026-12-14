@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eshop-bg-active
+  namespace: eshop
+  labels:
+    app: eshop-bluegreen
+    app.kubernetes.io/name: eshop-bluegreen
+    app.kubernetes.io/part-of: eShopOnWeb
+spec:
+  type: ClusterIP
+  selector:
+    app: eshop-bluegreen
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eshop-bg-preview
+  namespace: eshop
+  labels:
+    app: eshop-bluegreen
+    app.kubernetes.io/name: eshop-bluegreen
+    app.kubernetes.io/part-of: eShopOnWeb
+spec:
+  type: ClusterIP
+  selector:
+    app: eshop-bluegreen
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: eshop-bluegreen
+  namespace: eshop
+  labels:
+    app.kubernetes.io/name: eshop-bluegreen
+    app.kubernetes.io/part-of: eShopOnWeb
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: eshop-bluegreen
+  template:
+    metadata:
+      labels:
+        app: eshop-bluegreen
+        app.kubernetes.io/name: eshop-bluegreen
+        app.kubernetes.io/part-of: eShopOnWeb
+    spec:
+      containers:
+        - name: eshop
+          image: mengliu1995/eshop:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Docker"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sqlserver-secret
+                  key: sa-password
+            - name: ConnectionStrings__CatalogConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: CatalogConnection
+            - name: ConnectionStrings__IdentityConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: IdentityConnection
+  strategy:
+    blueGreen:
+      activeService: eshop-bg-active
+      previewService: eshop-bg-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 30

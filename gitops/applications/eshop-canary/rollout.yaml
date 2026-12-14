@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eshop-canary
+  namespace: eshop
+  labels:
+    app: eshop-canary
+    app.kubernetes.io/name: eshop-canary
+    app.kubernetes.io/part-of: eShopOnWeb
+spec:
+  type: ClusterIP
+  selector:
+    app: eshop-canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: eshop-canary
+  namespace: eshop
+  labels:
+    app.kubernetes.io/name: eshop-canary
+    app.kubernetes.io/part-of: eShopOnWeb
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: eshop-canary
+  template:
+    metadata:
+      labels:
+        app: eshop-canary
+        app.kubernetes.io/name: eshop-canary
+        app.kubernetes.io/part-of: eShopOnWeb
+    spec:
+      containers:
+        - name: eshop
+          image: mengliu1995/eshop:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Docker"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sqlserver-secret
+                  key: sa-password
+            - name: ConnectionStrings__CatalogConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: CatalogConnection
+            - name: ConnectionStrings__IdentityConnection
+              valueFrom:
+                secretKeyRef:
+                  name: eshop-db-connections
+                  key: IdentityConnection
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+        - pause: {}
+        - setWeight: 50
+        - pause: { duration: 30 }
+        - setWeight: 75
+        - pause: {}

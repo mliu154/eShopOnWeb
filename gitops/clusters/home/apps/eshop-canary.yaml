@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eshop-canary
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/mliu154/eShopOnWeb.git
+    targetRevision: HEAD
+    path: gitops/applications/eshop-canary
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: eshop
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: false
+    syncOptions:
+      - CreateNamespace=true
