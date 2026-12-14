@@ -28,7 +28,7 @@ spec:
     - name: exclude-infrastructure-namespaces
       expression: >-
         !(object.metadata.namespace in
-        ['default', 'kube-system', 'kube-public', 'kube-node-lease', 'kyverno', 'argocd', 'monitoring', 'argo-rollouts']))
+        ['default', 'kube-system', 'kube-public', 'kube-node-lease', 'kyverno', 'argocd', 'monitoring', 'argo-rollouts'])
 
   validations:
     - expression: >-
